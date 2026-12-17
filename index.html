@@ -85,7 +85,7 @@
     </header>
 
     <!-- กล่องแจ้งเตือน -->
-    <div id="toastBox" class="hidden mx-4 mt-3 px-3.5 py-2.5 rounded-xl text-xs font-medium border"></div>
+    <div id="toastBox" class="hidden mx-4 mt-3 px-3.5 py-2.5 rounded-xl text-xs font-medium border break-words"></div>
 
     <!-- แท็บ 1: ลงชื่อเข้างานทันที -->
     <main id="panel-checkin" class="tab-panel p-4 space-y-4">
@@ -291,6 +291,7 @@
     async function pushTodayToSupabase() {
       if (!sbClient) {
         setSyncIndicator('SDK ไม่พร้อม', 'bg-rose-500');
+        showToast('ไม่พบ Supabase SDK กรุณาตรวจสอบการโหลดสคริปต์', 'error');
         return;
       }
 
@@ -316,7 +317,8 @@
         setSyncIndicator('ซิงก์แล้ว', 'bg-emerald-500');
       } catch (err) {
         setSyncIndicator('ซิงก์ไม่สำเร็จ', 'bg-rose-500');
-        showToast(`ซิงก์ฐานข้อมูลไม่สำเร็จ: ${err.message || 'ตรวจสอบสิทธิ์ตาราง'}`, 'error');
+        const detail = [err.message, err.details, err.hint].filter(Boolean).join(' | ');
+        showToast(`ซิงก์ไม่สำเร็จ: ${detail || 'ไม่ทราบสาเหตุ'}`, 'error');
       }
     }
 
@@ -356,8 +358,9 @@
         setSyncIndicator('ซิงก์แล้ว', 'bg-emerald-500');
         if (showNotice) showToast('อัปเดตข้อมูลล่าสุดจากระบบเรียบร้อยแล้ว');
       } catch (err) {
-        setSyncIndicator('ใช้ข้อมูลในเครื่อง', 'bg-amber-400');
-        if (showNotice) showToast(`ดึงข้อมูลไม่สำเร็จ: ${err.message || 'ตรวจสอบการเชื่อมต่อ'}`, 'warn');
+        setSyncIndicator('ซิงก์ไม่สำเร็จ', 'bg-rose-500');
+        const detail = [err.message, err.details, err.hint].filter(Boolean).join(' | ');
+        showToast(`ดึงข้อมูลไม่สำเร็จ: ${detail || 'ตรวจสอบการเชื่อมต่อ'}`, 'error');
       }
     }
 
@@ -373,11 +376,11 @@
         warn: 'bg-amber-50 text-amber-800 border-amber-200',
         error: 'bg-rose-50 text-rose-800 border-rose-200'
       };
-      box.className = `mx-4 mt-3 px-3.5 py-2.5 rounded-xl text-xs font-medium border ${styles[type] || styles.success}`;
+      box.className = `mx-4 mt-3 px-3.5 py-2.5 rounded-xl text-xs font-medium border break-words ${styles[type] || styles.success}`;
       box.textContent = msg;
       box.classList.remove('hidden');
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => box.classList.add('hidden'), 3500);
+      showToast._t = setTimeout(() => box.classList.add('hidden'), 6000);
     }
 
     function getThaiFullDate() {
