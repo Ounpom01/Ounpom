@@ -30,20 +30,20 @@
     <!-- ส่วนหัวร้าน + นาฬิกาเรียลไทม์ -->
     <header class="bg-white px-4 pt-4 pb-3 border-b border-slate-100 sticky top-0 z-30">
       <div class="flex items-start justify-between gap-2">
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-3 min-w-0">
           <div class="w-11 h-11 rounded-2xl bg-orange-500 text-white flex items-center justify-center shadow-sm shrink-0">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="9"></circle>
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
             </svg>
           </div>
-          <div>
-            <h1 class="text-base font-bold text-slate-900 leading-tight">อ้วนผอมเมี่ยงปลาเผา</h1>
-            <p id="thaiDateLabel" class="text-xs text-slate-500 mt-0.5">กำลังโหลดวันที่...</p>
+          <div class="min-w-0">
+            <h1 class="text-base font-bold text-slate-900 leading-tight truncate">อ้วนผอมเมี่ยงปลาเผา</h1>
+            <p id="thaiDateLabel" class="text-xs text-slate-500 mt-0.5 truncate">กำลังโหลดวันที่...</p>
           </div>
         </div>
 
-        <div class="text-right bg-slate-50 border border-slate-200/80 rounded-2xl px-3 py-1.5">
+        <div class="text-right bg-slate-50 border border-slate-200/80 rounded-2xl px-3 py-1.5 shrink-0">
           <div id="liveClock" class="text-sm font-bold text-slate-900 tabular-nums leading-tight">--:--:--</div>
           <div id="cutoffLabel" class="text-[11px] text-slate-500 mt-0.5">ตัดสาย 10:05 น.</div>
         </div>
@@ -51,26 +51,19 @@
 
       <!-- แถบสถานะโหมด & ปุ่มเปลี่ยนโหมด / PIN -->
       <div class="mt-3 flex items-center justify-between gap-2">
-        <span id="roleStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <span id="roleStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
           </svg>
           <span id="roleStatusText">โหมดพนักงาน (ลงชื่อเท่านั้น)</span>
         </span>
 
-        <div class="flex items-center gap-1.5">
-          <button id="manualSyncBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition cursor-pointer">
-            <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span>ซิงก์</span>
-          </button>
-
-          <button id="openRoleModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
-            </svg>
-            <span>เปลี่ยนโหมด / PIN</span>
-          </button>
-        </div>
+        <button id="openRoleModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer whitespace-nowrap shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+          </svg>
+          <span>เปลี่ยนโหมด / PIN</span>
+        </button>
       </div>
 
       <!-- แถบ 4 เมนูหลัก -->
@@ -111,12 +104,13 @@
         </div>
       </div>
 
-      <!-- หัวข้อรายชื่อ -->
-      <div class="flex items-center justify-between pt-1">
-        <div class="flex items-center gap-2 text-xs font-semibold text-slate-600">
-          <span>แตะที่ชื่อเพื่อลงเวลาเข้างาน</span>
-        </div>
-        <span id="syncStatusLabel" class="text-[11px] text-slate-400">เชื่อมต่ออุ่นปอม</span>
+      <!-- หัวข้อรายชื่อ + ปุ่มซิงก์ -->
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <span class="text-xs font-semibold text-slate-600">แตะที่ชื่อเพื่อลงเวลาเข้างาน</span>
+        <button id="manualSyncBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition cursor-pointer whitespace-nowrap">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="syncStatusLabel">ซิงก์ข้อมูล</span>
+        </button>
       </div>
 
       <!-- รายการการ์ดพนักงาน -->
@@ -228,7 +222,7 @@
 
   <script>
     const SUPABASE_URL = 'https://bvgyqroosjjthruebwxl.supabase.co';
-    const SUPABASE_KEY = 'Sb_publishable_2IJ2hcDuCzxm8dva1rzArA__yq3cfwT';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ2Z3lxcm9vc2pqdGhydWVid3hsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MTk2ODksImV4cCI6MjExMzA5NTY4OX0.Ew2hmHLefA5w1KZUSCgiO_jaYwOI-IvbNYiuAda3EeY';
     const SUPABASE_TABLE = 'shop_daily_state';
 
     const STORAGE_KEY = 'ounporn_supabase_sync_v1';
@@ -289,6 +283,14 @@
       return appData.logsByDate[key];
     }
 
+    function getSupabaseHeaders() {
+      return {
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_KEY,
+        'Authorization': `Bearer ${SUPABASE_KEY}`
+      };
+    }
+
     async function pushTodayToSupabase() {
       const todayKey = getTodayKey();
       const payload = {
@@ -305,9 +307,7 @@
         const res = await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?on_conflict=log_date`, {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json',
-            'apikey': SUPABASE_KEY,
-            'Authorization': `Bearer ${SUPABASE_KEY}`,
+            ...getSupabaseHeaders(),
             'Prefer': 'resolution=merge-duplicates,return=minimal'
           },
           body: JSON.stringify(payload)
@@ -318,7 +318,7 @@
         }
         setSyncIndicator('ซิงก์แล้ว', 'bg-emerald-500');
       } catch (err) {
-        setSyncIndicator('ซิงก์ออฟไลน์', 'bg-rose-500');
+        setSyncIndicator('ใช้ข้อมูลในเครื่อง', 'bg-rose-500');
       }
     }
 
@@ -329,10 +329,7 @@
         const url = `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?log_date=eq.${encodeURIComponent(todayKey)}&select=*`;
         const res = await fetch(url, {
           method: 'GET',
-          headers: {
-            'apikey': SUPABASE_KEY,
-            'Authorization': `Bearer ${SUPABASE_KEY}`
-          }
+          headers: getSupabaseHeaders()
         });
 
         if (!res.ok) {
@@ -356,7 +353,7 @@
           if (activeTab === 'manage') renderManageTab();
         }
         setSyncIndicator('ซิงก์แล้ว', 'bg-emerald-500');
-        if (showNotice) showToast('อัปเดตข้อมูลล่าสุดจากระบบเรียบร้อยแล้ว');
+        if (showNotice) showToast('อัปเดตข้อมูลล่าสุดเรียบร้อยแล้ว');
       } catch (err) {
         setSyncIndicator('ใช้ข้อมูลในเครื่อง', 'bg-amber-400');
         if (showNotice) showToast('ไม่สามารถดึงข้อมูลล่าสุดได้ชั่วคราว', 'warn');
