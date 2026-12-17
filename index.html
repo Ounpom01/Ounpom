@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>อ้วนผอมเมี่ยงปลาเผา - ลงชื่อเข้างาน</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
@@ -225,6 +226,10 @@
     const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ2Z3lxcm9vc2pqdGhydWVid3hsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MTk2ODksImV4cCI6MjExMzA5NTY4OX0.Ew2hmHLefA5w1KZUSCgiO_jaYwOI-IvbNYiuAda3EeY';
     const SUPABASE_TABLE = 'shop_daily_state';
 
+    const sbClient = (window.supabase && typeof window.supabase.createClient === 'function')
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
+
     const STORAGE_KEY = 'ounporn_supabase_sync_v1';
     const PINS = { owner: '0000', admin: '6666' };
 
@@ -283,15 +288,12 @@
       return appData.logsByDate[key];
     }
 
-    function getSupabaseHeaders() {
-      return {
-        'Content-Type': 'application/json',
-        'apikey': SUPABASE_KEY,
-        'Authorization': `Bearer ${SUPABASE_KEY}`
-      };
-    }
-
     async function pushTodayToSupabase() {
+      if (!sbClient) {
+        setSyncIndicator('SDK ไม่พร้อม', 'bg-rose-500');
+        return;
+      }
+
       const todayKey = getTodayKey();
       const payload = {
         log_date: todayKey,
@@ -304,47 +306,46 @@
 
       setSyncIndicator('กำลังซิงก์...', 'bg-amber-400');
       try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?on_conflict=log_date`, {
-          method: 'POST',
-          headers: {
-            ...getSupabaseHeaders(),
-            'Prefer': 'resolution=merge-duplicates,return=minimal'
-          },
-          body: JSON.stringify(payload)
-        });
+        const { error } = await sbClient
+          .from(SUPABASE_TABLE)
+          .upsert(payload, { onConflict: 'log_date' });
 
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
+        if (error) {
+          throw error;
         }
         setSyncIndicator('ซิงก์แล้ว', 'bg-emerald-500');
       } catch (err) {
-        setSyncIndicator('ใช้ข้อมูลในเครื่อง', 'bg-rose-500');
+        setSyncIndicator('ซิงก์ไม่สำเร็จ', 'bg-rose-500');
+        showToast(`ซิงก์ฐานข้อมูลไม่สำเร็จ: ${err.message || 'ตรวจสอบสิทธิ์ตาราง'}`, 'error');
       }
     }
 
     async function pullTodayFromSupabase(showNotice = false) {
+      if (!sbClient) {
+        setSyncIndicator('ใช้ข้อมูลในเครื่อง', 'bg-amber-400');
+        return;
+      }
+
       const todayKey = getTodayKey();
       setSyncIndicator('กำลังดึงข้อมูล...', 'bg-sky-400');
       try {
-        const url = `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?log_date=eq.${encodeURIComponent(todayKey)}&select=*`;
-        const res = await fetch(url, {
-          method: 'GET',
-          headers: getSupabaseHeaders()
-        });
+        const { data, error } = await sbClient
+          .from(SUPABASE_TABLE)
+          .select('*')
+          .eq('log_date', todayKey)
+          .maybeSingle();
 
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
+        if (error) {
+          throw error;
         }
 
-        const rows = await res.json();
-        if (Array.isArray(rows) && rows.length > 0) {
-          const remote = rows[0];
-          if (remote.cutoff_time) appData.cutoffTime = String(remote.cutoff_time);
-          if (Array.isArray(remote.employees) && remote.employees.length) {
-            appData.employees = remote.employees;
+        if (data) {
+          if (data.cutoff_time) appData.cutoffTime = String(data.cutoff_time);
+          if (Array.isArray(data.employees) && data.employees.length) {
+            appData.employees = data.employees;
           }
-          appData.logsByDate[todayKey] = (remote.logs && typeof remote.logs === 'object') ? remote.logs : {};
-          appData.tipsByDate[todayKey] = Number(remote.daily_tip || 0);
+          appData.logsByDate[todayKey] = (data.logs && typeof data.logs === 'object') ? data.logs : {};
+          appData.tipsByDate[todayKey] = Number(data.daily_tip || 0);
           saveLocalOnly();
           updateClockAndDate();
           renderCheckinBoard();
@@ -353,10 +354,10 @@
           if (activeTab === 'manage') renderManageTab();
         }
         setSyncIndicator('ซิงก์แล้ว', 'bg-emerald-500');
-        if (showNotice) showToast('อัปเดตข้อมูลล่าสุดเรียบร้อยแล้ว');
+        if (showNotice) showToast('อัปเดตข้อมูลล่าสุดจากระบบเรียบร้อยแล้ว');
       } catch (err) {
         setSyncIndicator('ใช้ข้อมูลในเครื่อง', 'bg-amber-400');
-        if (showNotice) showToast('ไม่สามารถดึงข้อมูลล่าสุดได้ชั่วคราว', 'warn');
+        if (showNotice) showToast(`ดึงข้อมูลไม่สำเร็จ: ${err.message || 'ตรวจสอบการเชื่อมต่อ'}`, 'warn');
       }
     }
 
@@ -376,7 +377,7 @@
       box.textContent = msg;
       box.classList.remove('hidden');
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => box.classList.add('hidden'), 3000);
+      showToast._t = setTimeout(() => box.classList.add('hidden'), 3500);
     }
 
     function getThaiFullDate() {
