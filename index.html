@@ -152,7 +152,7 @@
             คัดลอกข้อความ
           </button>
         </div>
-        <textarea id="monthlySummaryText" rows="11" readonly class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800 leading-relaxed"></textarea>
+        <textarea id="monthlySummaryText" rows="12" readonly class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800 leading-relaxed"></textarea>
         <a id="lineShareBtn" href="#" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
           เปิดแชร์สรุปไปที่ LINE
         </a>
@@ -305,6 +305,27 @@
         appData.logsByDate[key] = {};
       }
       return appData.logsByDate[key];
+    }
+
+    // คำนวณแบ่งทิป: เศษที่เหลือจากการหารปัดลงไปเข้า "ยอดของร้าน"
+    function calculateTipSplit(totalTip, eligibleCount) {
+      const safeTip = Math.max(0, Math.floor(Number(totalTip) || 0));
+      const count = Math.max(0, Number(eligibleCount) || 0);
+      if (count <= 0) {
+        return {
+          perPerson: 0,
+          shopRemainder: safeTip,
+          distributedTotal: 0
+        };
+      }
+      const perPerson = Math.floor(safeTip / count);
+      const distributedTotal = perPerson * count;
+      const shopRemainder = safeTip - distributedTotal;
+      return {
+        perPerson,
+        shopRemainder,
+        distributedTotal
+      };
     }
 
     async function pushTodayToSupabase() {
@@ -630,7 +651,7 @@
 
       const logs = getTodayLogs();
       const eligibleNames = appData.employees.filter((name) => logs[name] && !logs[name].isLate);
-      const perPerson = eligibleNames.length > 0 ? Math.floor(totalTip / eligibleNames.length) : 0;
+      const { perPerson, shopRemainder } = calculateTipSplit(totalTip, eligibleNames.length);
 
       const resultBox = document.getElementById('dailyTipResultBox');
       resultBox.innerHTML = `
@@ -641,6 +662,10 @@
         <div class="flex justify-between text-xs text-slate-500">
           <span>แบ่งต่อคน</span>
           <span class="font-bold text-emerald-600">${perPerson.toLocaleString()} บาท</span>
+        </div>
+        <div class="flex justify-between text-xs text-amber-800 bg-amber-50/80 border border-amber-200/80 rounded-lg px-2.5 py-1.5">
+          <span>เศษเหลือ (ยอดของร้าน)</span>
+          <span class="font-bold">${shopRemainder.toLocaleString()} บาท</span>
         </div>
         <div class="pt-2 border-t border-slate-100 space-y-1.5">
           ${eligibleNames.length
@@ -674,6 +699,7 @@
       });
 
       let monthTipTotal = 0;
+      let monthShopRemainderTotal = 0;
 
       monthDates.forEach((dateKey) => {
         const dayLogs = appData.logsByDate[dateKey] || {};
@@ -687,7 +713,8 @@
         });
 
         const eligibleNames = Object.keys(dayLogs).filter((name) => dayLogs[name] && !dayLogs[name].isLate);
-        const perPersonDay = eligibleNames.length > 0 ? Math.floor(dayTip / eligibleNames.length) : 0;
+        const { perPerson: perPersonDay, shopRemainder } = calculateTipSplit(dayTip, eligibleNames.length);
+        monthShopRemainderTotal += shopRemainder;
 
         Object.keys(staffStats).forEach((name) => {
           const rec = dayLogs[name];
@@ -705,9 +732,15 @@
       const orderedNames = Array.from(new Set([...appData.employees, ...Object.keys(staffStats)]));
 
       cardsBox.innerHTML = `
-        <div class="rounded-xl bg-amber-50/80 border border-amber-200 px-3.5 py-2.5 flex items-center justify-between text-xs">
-          <span class="font-medium text-amber-900">ทิปรวมทั้งเดือน (${monthDates.length} วัน)</span>
-          <span class="font-bold text-amber-950 text-sm">${monthTipTotal.toLocaleString()} บาท</span>
+        <div class="rounded-xl bg-amber-50/80 border border-amber-200 px-3.5 py-2.5 space-y-1 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-medium text-amber-900">ทิปรวมทั้งเดือน (${monthDates.length} วัน)</span>
+            <span class="font-bold text-amber-950 text-sm">${monthTipTotal.toLocaleString()} บาท</span>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-amber-800 pt-0.5 border-t border-amber-200/70">
+            <span>เศษสะสม (ยอดของร้านทั้งเดือน)</span>
+            <span class="font-bold">${monthShopRemainderTotal.toLocaleString()} บาท</span>
+          </div>
         </div>
         ${orderedNames.map((name) => {
           const st = staffStats[name] || { onTimeDays: 0, lateDays: 0, tipTotal: 0 };
@@ -724,6 +757,16 @@
             </div>
           `;
         }).join('')}
+        <div class="rounded-xl border border-amber-200/90 bg-amber-50/50 px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-amber-950">ยอดของร้าน (เศษที่เหลือ)</div>
+            <div class="text-[11px] text-amber-800/80 mt-0.5">รวมเศษจากการหารทิปทั้งเดือน</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-xs font-bold text-amber-900">${monthShopRemainderTotal.toLocaleString()} บ.</div>
+            <div class="text-[10px] text-amber-700/80">เข้ายอดร้าน</div>
+          </div>
+        </div>
       `;
 
       const thaiMonthLabel = formatThaiMonthFromYM(selectedMonth);
@@ -738,6 +781,7 @@
         const st = staffStats[name] || { onTimeDays: 0, lateDays: 0, tipTotal: 0 };
         lines.push(`• ${name}: ได้ทิป ${st.tipTotal.toLocaleString()} บ. (ตรงเวลา ${st.onTimeDays} วัน / สาย ${st.lateDays} วัน)`);
       });
+      lines.push(`• ยอดของร้าน (เศษที่เหลือ): ${monthShopRemainderTotal.toLocaleString()} บ.`);
 
       const text = lines.join('\n');
       document.getElementById('monthlySummaryText').value = text;
@@ -757,7 +801,10 @@
         const dayTip = Number(appData.tipsByDate[dateKey] || 0);
         const entries = Object.entries(dayLogs);
         const onTimeEntries = entries.filter(([, r]) => r && !r.isLate);
-        const perDay = onTimeEntries.length > 0 ? Math.floor(dayTip / onTimeEntries.length) : 0;
+        const { perDay, shopRemainder } = (() => {
+          const split = calculateTipSplit(dayTip, onTimeEntries.length);
+          return { perDay: split.perPerson, shopRemainder: split.shopRemainder };
+        })();
 
         const badgesHtml = entries.length
           ? entries.map(([emp, rec]) => {
@@ -775,7 +822,7 @@
             <div class="flex items-center justify-between gap-2">
               <div class="text-xs font-bold text-slate-900">${escapeHtml(formatThaiDateFromKey(dateKey))}</div>
               <div class="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
-                ทิป ${dayTip.toLocaleString()} บ. (${perDay.toLocaleString()}/คน)
+                ทิป ${dayTip.toLocaleString()} บ. (${perDay.toLocaleString()}/คน · ร้าน ${shopRemainder.toLocaleString()} บ.)
               </div>
             </div>
             <div class="flex flex-wrap gap-1.5">${badgesHtml}</div>
