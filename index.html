@@ -134,19 +134,37 @@
       <div id="dailyTipResultBox" class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2.5 text-sm"></div>
     </section>
 
-    <!-- แท็บ 3: สรุปรายเดือน -->
+    <!-- แท็บ 3: สรุปรายเดือน & ดูย้อนหลัง -->
     <section id="panel-monthly" class="tab-panel hidden p-4 space-y-4">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-slate-900">สรุปยอดแจกทิปรายเดือน</h2>
+          <input id="monthFilterInput" type="month" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+
+        <div id="monthlyPayoutCards" class="space-y-2 pt-1"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-slate-900">สรุปการลงเวลา &amp; แชร์ LINE</h2>
+          <h3 class="text-sm font-bold text-slate-900">ข้อความสรุปส่ง LINE</h3>
           <button id="copySummaryBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-500 transition cursor-pointer">
             คัดลอกข้อความ
           </button>
         </div>
-        <textarea id="monthlySummaryText" rows="10" readonly class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800 leading-relaxed"></textarea>
+        <textarea id="monthlySummaryText" rows="11" readonly class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800 leading-relaxed"></textarea>
         <a id="lineShareBtn" href="#" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
           เปิดแชร์สรุปไปที่ LINE
         </a>
+      </div>
+
+      <!-- ประวัติย้อนหลังหลายวัน -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">ประวัติย้อนหลังรายวัน</h3>
+          <span id="historyCountLabel" class="text-[11px] text-slate-500">0 วัน</span>
+        </div>
+        <div id="dailyHistoryList" class="space-y-2.5"></div>
       </div>
     </section>
 
@@ -262,6 +280,7 @@
 
     let appData = loadData();
     let activeTab = 'checkin';
+    let selectedMonth = getTodayKey().slice(0, 7);
 
     function saveLocalOnly() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
@@ -322,7 +341,7 @@
       }
     }
 
-    async function pullTodayFromSupabase(showNotice = false) {
+    async function pullAllHistoryFromSupabase(showNotice = false) {
       if (!sbClient) {
         setSyncIndicator('ใช้ข้อมูลในเครื่อง', 'bg-amber-400');
         return;
@@ -334,20 +353,45 @@
         const { data, error } = await sbClient
           .from(SUPABASE_TABLE)
           .select('*')
-          .eq('log_date', todayKey)
-          .maybeSingle();
+          .order('log_date', { ascending: false });
 
         if (error) {
           throw error;
         }
 
-        if (data) {
-          if (data.cutoff_time) appData.cutoffTime = String(data.cutoff_time);
-          if (Array.isArray(data.employees) && data.employees.length) {
-            appData.employees = data.employees;
+        if (Array.isArray(data) && data.length > 0) {
+          const mergedNames = new Set(appData.employees);
+          const nextLogs = {};
+          const nextTips = {};
+
+          data.forEach((row) => {
+            if (!row || !row.log_date) return;
+            const dateKey = String(row.log_date);
+            nextLogs[dateKey] = (row.logs && typeof row.logs === 'object') ? row.logs : {};
+            nextTips[dateKey] = Number(row.daily_tip || 0);
+            if (Array.isArray(row.employees)) {
+              row.employees.forEach((n) => {
+                if (typeof n === 'string' && n.trim()) mergedNames.add(n.trim());
+              });
+            }
+            if (dateKey === todayKey && row.cutoff_time) {
+              appData.cutoffTime = String(row.cutoff_time);
+            }
+          });
+
+          if (!nextLogs[todayKey]) {
+            nextLogs[todayKey] = getTodayLogs();
           }
-          appData.logsByDate[todayKey] = (data.logs && typeof data.logs === 'object') ? data.logs : {};
-          appData.tipsByDate[todayKey] = Number(data.daily_tip || 0);
+          if (nextTips[todayKey] === undefined) {
+            nextTips[todayKey] = Number(appData.tipsByDate[todayKey] || 0);
+          }
+
+          if (mergedNames.size > 0) {
+            appData.employees = Array.from(mergedNames);
+          }
+          appData.logsByDate = nextLogs;
+          appData.tipsByDate = nextTips;
+
           saveLocalOnly();
           updateClockAndDate();
           renderCheckinBoard();
@@ -355,8 +399,9 @@
           if (activeTab === 'monthly') renderMonthlySummaryTab();
           if (activeTab === 'manage') renderManageTab();
         }
+
         setSyncIndicator('ซิงก์แล้ว', 'bg-emerald-500');
-        if (showNotice) showToast('อัปเดตข้อมูลล่าสุดจากระบบเรียบร้อยแล้ว');
+        if (showNotice) showToast('อัปเดตข้อมูลย้อนหลังล่าสุดเรียบร้อยแล้ว');
       } catch (err) {
         setSyncIndicator('ซิงก์ไม่สำเร็จ', 'bg-rose-500');
         const detail = [err.message, err.details, err.hint].filter(Boolean).join(' | ');
@@ -381,6 +426,28 @@
       box.classList.remove('hidden');
       clearTimeout(showToast._t);
       showToast._t = setTimeout(() => box.classList.add('hidden'), 6000);
+    }
+
+    function formatThaiDateFromKey(dateKey) {
+      const parts = String(dateKey || '').split('-').map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return String(dateKey || '');
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      return d.toLocaleDateString('th-TH', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      });
+    }
+
+    function formatThaiMonthFromYM(ym) {
+      const parts = String(ym || '').split('-').map(Number);
+      if (parts.length !== 2 || parts.some(Number.isNaN)) return String(ym || '');
+      const d = new Date(parts[0], parts[1] - 1, 1);
+      return d.toLocaleDateString('th-TH', {
+        month: 'long',
+        year: 'numeric'
+      });
     }
 
     function getThaiFullDate() {
@@ -583,34 +650,138 @@
       `;
     }
 
-    function renderMonthlySummaryTab() {
-      const key = getTodayKey();
-      const logs = getTodayLogs();
-      const totalTip = Number(appData.tipsByDate[key] || 0);
-      const eligible = appData.employees.filter((n) => logs[n] && !logs[n].isLate);
-      const perTip = eligible.length ? Math.floor(totalTip / eligible.length) : 0;
+    function getAllRecordedDatesDesc() {
+      const dateSet = new Set([
+        ...Object.keys(appData.logsByDate || {}),
+        ...Object.keys(appData.tipsByDate || {})
+      ]);
+      return Array.from(dateSet)
+        .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+        .sort((a, b) => b.localeCompare(a));
+    }
 
+    function renderMonthlySummaryTab() {
+      const monthInput = document.getElementById('monthFilterInput');
+      if (!selectedMonth) selectedMonth = getTodayKey().slice(0, 7);
+      monthInput.value = selectedMonth;
+
+      const allDatesDesc = getAllRecordedDatesDesc();
+      const monthDates = allDatesDesc.filter((d) => d.startsWith(selectedMonth + '-')).sort();
+
+      const staffStats = {};
+      appData.employees.forEach((name) => {
+        staffStats[name] = { onTimeDays: 0, lateDays: 0, tipTotal: 0 };
+      });
+
+      let monthTipTotal = 0;
+
+      monthDates.forEach((dateKey) => {
+        const dayLogs = appData.logsByDate[dateKey] || {};
+        const dayTip = Number(appData.tipsByDate[dateKey] || 0);
+        monthTipTotal += dayTip;
+
+        Object.keys(dayLogs).forEach((empName) => {
+          if (!staffStats[empName]) {
+            staffStats[empName] = { onTimeDays: 0, lateDays: 0, tipTotal: 0 };
+          }
+        });
+
+        const eligibleNames = Object.keys(dayLogs).filter((name) => dayLogs[name] && !dayLogs[name].isLate);
+        const perPersonDay = eligibleNames.length > 0 ? Math.floor(dayTip / eligibleNames.length) : 0;
+
+        Object.keys(staffStats).forEach((name) => {
+          const rec = dayLogs[name];
+          if (!rec) return;
+          if (rec.isLate) {
+            staffStats[name].lateDays += 1;
+          } else {
+            staffStats[name].onTimeDays += 1;
+            staffStats[name].tipTotal += perPersonDay;
+          }
+        });
+      });
+
+      const cardsBox = document.getElementById('monthlyPayoutCards');
+      const orderedNames = Array.from(new Set([...appData.employees, ...Object.keys(staffStats)]));
+
+      cardsBox.innerHTML = `
+        <div class="rounded-xl bg-amber-50/80 border border-amber-200 px-3.5 py-2.5 flex items-center justify-between text-xs">
+          <span class="font-medium text-amber-900">ทิปรวมทั้งเดือน (${monthDates.length} วัน)</span>
+          <span class="font-bold text-amber-950 text-sm">${monthTipTotal.toLocaleString()} บาท</span>
+        </div>
+        ${orderedNames.map((name) => {
+          const st = staffStats[name] || { onTimeDays: 0, lateDays: 0, tipTotal: 0 };
+          return `
+            <div class="rounded-xl border border-slate-200/90 bg-slate-50/70 px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(name)}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">ตรงเวลา ${st.onTimeDays} วัน · มาสาย ${st.lateDays} วัน</div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-xs font-bold text-emerald-700">${st.tipTotal.toLocaleString()} บ.</div>
+                <div class="text-[10px] text-slate-400">ยอดแจกสะสม</div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
+
+      const thaiMonthLabel = formatThaiMonthFromYM(selectedMonth);
       const lines = [
-        `อ้วนผอมเมี่ยงปลาเผา`,
-        `${getThaiFullDate()} (ตัดสาย ${appData.cutoffTime} น.)`,
-        `ทิปรวมวันนี้: ${totalTip.toLocaleString()} บ. (ได้คนละ ${perTip.toLocaleString()} บ.)`,
+        `อ้วนผอมเมี่ยงปลาเผา - สรุปแจกทิป`,
+        `ประจำเดือน: ${thaiMonthLabel} (${monthDates.length} วัน)`,
+        `ทิปรวมทั้งเดือน: ${monthTipTotal.toLocaleString()} บาท`,
         `--------------------`
       ];
 
-      appData.employees.forEach((name) => {
-        const rec = logs[name];
-        if (!rec) {
-          lines.push(`• ${name}: ยังไม่ลงชื่อ`);
-        } else if (rec.isLate) {
-          lines.push(`• ${name}: เข้า ${rec.time} น. (มาสาย - ไม่ได้ทิป)`);
-        } else {
-          lines.push(`• ${name}: เข้า ${rec.time} น. (ตรงเวลา - ได้ทิป ${perTip.toLocaleString()} บ.)`);
-        }
+      orderedNames.forEach((name) => {
+        const st = staffStats[name] || { onTimeDays: 0, lateDays: 0, tipTotal: 0 };
+        lines.push(`• ${name}: ได้ทิป ${st.tipTotal.toLocaleString()} บ. (ตรงเวลา ${st.onTimeDays} วัน / สาย ${st.lateDays} วัน)`);
       });
 
       const text = lines.join('\n');
       document.getElementById('monthlySummaryText').value = text;
       document.getElementById('lineShareBtn').href = `https://line.me/R/msg/text/?${encodeURIComponent(text)}`;
+
+      // แสดงประวัติย้อนหลังรายวัน
+      const historyList = document.getElementById('dailyHistoryList');
+      document.getElementById('historyCountLabel').textContent = `${allDatesDesc.length} วัน`;
+
+      if (!allDatesDesc.length) {
+        historyList.innerHTML = `<div class="text-xs text-slate-400 text-center py-3">ยังไม่มีประวัติย้อนหลังในระบบ</div>`;
+        return;
+      }
+
+      historyList.innerHTML = allDatesDesc.map((dateKey) => {
+        const dayLogs = appData.logsByDate[dateKey] || {};
+        const dayTip = Number(appData.tipsByDate[dateKey] || 0);
+        const entries = Object.entries(dayLogs);
+        const onTimeEntries = entries.filter(([, r]) => r && !r.isLate);
+        const perDay = onTimeEntries.length > 0 ? Math.floor(dayTip / onTimeEntries.length) : 0;
+
+        const badgesHtml = entries.length
+          ? entries.map(([emp, rec]) => {
+              const late = Boolean(rec && rec.isLate);
+              return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium ${
+                late
+                  ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                  : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+              }">${escapeHtml(emp)} ${escapeHtml(rec.time || '')}</span>`;
+            }).join('')
+          : `<span class="text-[11px] text-slate-400">ไม่มีรายการลงชื่อ</span>`;
+
+        return `
+          <div class="rounded-xl border border-slate-200/90 p-3 space-y-2 bg-white">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-bold text-slate-900">${escapeHtml(formatThaiDateFromKey(dateKey))}</div>
+              <div class="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+                ทิป ${dayTip.toLocaleString()} บ. (${perDay.toLocaleString()}/คน)
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">${badgesHtml}</div>
+          </div>
+        `;
+      }).join('');
     }
 
     function renderManageTab() {
@@ -638,13 +809,20 @@
       });
     }
 
-    // ผูกปุ่มแท็บ & ซิงก์
+    // ผูกปุ่มแท็บ & ซิงก์ & เลือกเดือน
     document.querySelectorAll('.subtab-btn').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
     document.getElementById('manualSyncBtn').addEventListener('click', () => {
-      pullTodayFromSupabase(true);
+      pullAllHistoryFromSupabase(true);
+    });
+
+    document.getElementById('monthFilterInput').addEventListener('change', (e) => {
+      if (e.target.value) {
+        selectedMonth = e.target.value;
+        renderMonthlySummaryTab();
+      }
     });
 
     // โมดอล PIN
@@ -734,28 +912,30 @@
     });
 
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
-      const key = getTodayKey();
-      const logs = getTodayLogs();
-      const rows = [
-        ['วันที่', 'พนักงาน', 'เวลาเข้างาน', 'สถานะ'].join(','),
-        ...appData.employees.map((name) => {
+      const allDates = getAllRecordedDatesDesc().sort();
+      const rows = [['วันที่', 'พนักงาน', 'เวลาเข้างาน', 'สถานะ', 'ทิปรายวัน'].join(',')];
+      allDates.forEach((dKey) => {
+        const logs = appData.logsByDate[dKey] || {};
+        const tipVal = Number(appData.tipsByDate[dKey] || 0);
+        appData.employees.forEach((name) => {
           const rec = logs[name];
-          return [
-            key,
+          rows.push([
+            dKey,
             `"${name.replace(/"/g, '""')}"`,
             rec ? rec.time : '-',
-            rec ? (rec.isLate ? 'มาสาย' : 'ตรงเวลา') : 'ยังไม่ลงชื่อ'
-          ].join(',');
-        })
-      ];
+            rec ? (rec.isLate ? 'มาสาย' : 'ตรงเวลา') : 'ยังไม่ลงชื่อ',
+            tipVal
+          ].join(','));
+        });
+      });
       const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `ounporn-${key}.csv`;
+      a.download = `ounporn-history-${getTodayKey()}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('ดาวน์โหลดไฟล์ CSV แล้ว');
+      showToast('ดาวน์โหลดไฟล์ CSV ย้อนหลังแล้ว');
     });
 
     document.getElementById('resetTodayBtn').addEventListener('click', async () => {
@@ -799,7 +979,7 @@
     setInterval(updateClockAndDate, 1000);
     updateRoleHeaderAndLocks();
     renderCheckinBoard();
-    pullTodayFromSupabase(false);
+    pullAllHistoryFromSupabase(false);
   </script>
 </body>
 </html>
