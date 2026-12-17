@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>อ้วนผอมเมี่ยงปลาเผา - ระบบลงชื่อเข้างาน &amp; คำนวณทิปรวม</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Prompt', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-active {
+      background-color: #0f172a;
+      color: #ffffff;
+    }
+    .tab-inactive {
+      background-color: #ffffff;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-14">
+  <!-- ส่วนหัว -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">อ้วนผอมเมี่ยงปลาเผา</h1>
+        </div>
+        <p class="text-xs text-slate-300 mt-0.5">ระบบลงชื่อเข้างาน &amp; คำนวณทิปรวม</p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="roleBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+          โหมดพนักงาน
+        </span>
+        <span id="syncBadge" class="px-3 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">
+          บันทึกในเครื่อง (พร้อมใช้)
+        </span>
+        <button id="openRoleModalBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-400 text-slate-950 hover:bg-amber-300 transition cursor-pointer">
+          เปลี่ยนโหมด / PIN
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 pt-5 space-y-5">
+    <!-- แถบนำทางหลัก -->
+    <nav class="flex flex-wrap gap-2">
+      <button data-tab="attendance" type="button" class="nav-tab tab-active px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer">
+        1. ลงชื่อเข้างาน
+      </button>
+      <button data-tab="tips" type="button" class="nav-tab tab-inactive px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer">
+        2. คำนวณทิปรวม
+      </button>
+      <button data-tab="summary" type="button" class="nav-tab tab-inactive px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer">
+        3. สรุป &amp; แชร์ LINE
+      </button>
+      <button id="manageTabBtn" data-tab="manage" type="button" class="nav-tab tab-inactive px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer hidden">
+        4. จัดการ / ประวัติ
+      </button>
+    </nav>
+
+    <!-- แจ้งเตือนสถานะ -->
+    <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-sm font-medium border"></div>
+
+    <!-- แท็บ 1: ลงชื่อเข้างาน -->
+    <section id="tab-attendance" class="tab-panel space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <h2 class="text-base font-bold text-slate-900">ลงเวลาเข้างานวันนี้</h2>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">วันที่</label>
+            <input id="attDate" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">เลือกพนักงาน</label>
+            <select id="attStaffSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">เวลาเข้างาน</label>
+              <input id="attTime" type="time" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">เวลาเข้างานปกติ</label>
+              <input id="attShiftStart" type="time" value="10:00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
