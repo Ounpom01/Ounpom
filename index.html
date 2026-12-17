@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>อ้วนผอมเมี่ยงปลาเผา - ระบบลงชื่อเข้างาน &amp; คำนวณทิปรวม</title>
+  <title>อ้วนผอมเมี่ยงปลาเผา - ลงชื่อเข้างาน</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,807 +14,690 @@
       background-color: #f8fafc;
       color: #0f172a;
     }
-    .tab-active {
-      background-color: #0f172a;
-      color: #ffffff;
+    .subtab-active {
+      color: #ea580c;
+      border-bottom: 2.5px solid #ea580c;
+      font-weight: 600;
     }
-    .tab-inactive {
-      background-color: #ffffff;
-      color: #475569;
-      border: 1px solid #e2e8f0;
+    .subtab-inactive {
+      color: #64748b;
+      border-bottom: 2.5px solid transparent;
     }
   </style>
 </head>
 <body class="min-h-screen pb-16">
-  <!-- ส่วนหัว -->
-  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight">อ้วนผอมเมี่ยงปลาเผา</h1>
+  <div class="max-w-md mx-auto min-h-screen bg-slate-50 shadow-sm">
+    <!-- ส่วนหัวร้าน + นาฬิกาเรียลไทม์ -->
+    <header class="bg-white px-4 pt-4 pb-3 border-b border-slate-100 sticky top-0 z-30">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-orange-500 text-white flex items-center justify-center shadow-sm shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base font-bold text-slate-900 leading-tight">อ้วนผอมเมี่ยงปลาเผา</h1>
+            <p id="thaiDateLabel" class="text-xs text-slate-500 mt-0.5">กำลังโหลดวันที่...</p>
+          </div>
         </div>
-        <p class="text-xs text-slate-300 mt-0.5">ระบบลงชื่อเข้างาน &amp; คำนวณทิปรวม</p>
+
+        <div class="text-right bg-slate-50 border border-slate-200/80 rounded-2xl px-3 py-1.5">
+          <div id="liveClock" class="text-sm font-bold text-slate-900 tabular-nums leading-tight">--:--:--</div>
+          <div id="cutoffLabel" class="text-[11px] text-slate-500 mt-0.5">ตัดสาย 10:05 น.</div>
+        </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <span id="roleBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-          โหมดพนักงาน
+      <!-- แถบสถานะโหมด & ปุ่มเปลี่ยนโหมด / PIN -->
+      <div class="mt-3 flex items-center justify-between gap-2">
+        <span id="roleStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+          </svg>
+          <span id="roleStatusText">โหมดพนักงาน (ลงชื่อเท่านั้น)</span>
         </span>
-        <span id="syncBadge" class="px-3 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">
-          บันทึกในเครื่อง (พร้อมใช้)
-        </span>
-        <button id="openRoleModalBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-400 text-slate-950 hover:bg-amber-300 transition cursor-pointer">
-          เปลี่ยนโหมด / PIN
+
+        <button id="openRoleModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+          </svg>
+          <span>เปลี่ยนโหมด / PIN</span>
         </button>
       </div>
-    </div>
-  </header>
 
-  <main class="max-w-6xl mx-auto px-4 pt-5 space-y-5">
-    <!-- แถบนำทางหลัก -->
-    <nav class="flex flex-wrap gap-2" aria-label="เมนูหลัก">
-      <button data-tab="attendance" type="button" class="nav-tab tab-active px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer">
-        1. ลงชื่อเข้างาน
-      </button>
-      <button data-tab="tips" type="button" class="nav-tab tab-inactive px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer">
-        2. คำนวณทิปรวม
-      </button>
-      <button data-tab="summary" type="button" class="nav-tab tab-inactive px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer">
-        3. สรุป &amp; แชร์ LINE
-      </button>
-      <button id="manageTabBtn" data-tab="manage" type="button" class="nav-tab tab-inactive px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer hidden">
-        4. จัดการ / ประวัติ
-      </button>
-    </nav>
+      <!-- แถบ 4 เมนูหลัก -->
+      <nav class="mt-3 grid grid-cols-4 text-center border-b border-slate-100 -mx-4 px-2" aria-label="เมนูย่อย">
+        <button data-tab="checkin" type="button" class="subtab-btn subtab-active py-2.5 flex flex-col items-center gap-1 text-[11px] cursor-pointer">
+          <span>ลงชื่อ</span>
+        </button>
+        <button data-tab="daily-tip" type="button" class="subtab-btn subtab-inactive py-2.5 flex flex-col items-center gap-1 text-[11px] cursor-pointer">
+          <span class="inline-flex items-center gap-0.5">ทิปรายวัน <span class="lock-icon text-[10px]">🔒</span></span>
+        </button>
+        <button data-tab="monthly" type="button" class="subtab-btn subtab-inactive py-2.5 flex flex-col items-center gap-1 text-[11px] cursor-pointer">
+          <span class="inline-flex items-center gap-0.5">สรุปรายเดือน <span class="lock-icon text-[10px]">🔒</span></span>
+        </button>
+        <button data-tab="manage" type="button" class="subtab-btn subtab-inactive py-2.5 flex flex-col items-center gap-1 text-[11px] cursor-pointer">
+          <span class="inline-flex items-center gap-0.5">จัดการ/ประวัติ <span class="lock-icon text-[10px]">🔒</span></span>
+        </button>
+      </nav>
+    </header>
 
-    <!-- แจ้งเตือนสถานะ -->
-    <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-sm font-medium border"></div>
+    <!-- กล่องแจ้งเตือน -->
+    <div id="toastBox" class="hidden mx-4 mt-3 px-3.5 py-2.5 rounded-xl text-xs font-medium border"></div>
 
-    <!-- แท็บ 1: ลงชื่อเข้างาน -->
-    <section id="tab-attendance" class="tab-panel space-y-5">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <form id="attendanceForm" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
-          <h2 class="text-base font-bold text-slate-900">ลงเวลาเข้างานวันนี้</h2>
-
-          <div>
-            <label for="attDate" class="block text-xs font-medium text-slate-600 mb-1">วันที่</label>
-            <input id="attDate" type="date" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
-          </div>
-
-          <div>
-            <label for="attStaffSelect" class="block text-xs font-medium text-slate-600 mb-1">เลือกพนักงาน</label>
-            <select id="attStaffSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label for="attTime" class="block text-xs font-medium text-slate-600 mb-1">เวลาเข้างาน</label>
-              <input id="attTime" type="time" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
-            </div>
-            <div>
-              <label for="attShiftStart" class="block text-xs font-medium text-slate-600 mb-1">เวลาเข้างานปกติ</label>
-              <input id="attShiftStart" type="time" value="10:00" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label for="attGraceMin" class="block text-xs font-medium text-slate-600 mb-1">ผ่อนผันสาย (นาที)</label>
-              <input id="attGraceMin" type="number" min="0" value="0" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
-            </div>
-            <div>
-              <label for="attFinePerMin" class="block text-xs font-medium text-slate-600 mb-1">ค่าปรับสาย (บาท/นาที)</label>
-              <input id="attFinePerMin" type="number" min="0" value="5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
-            </div>
-          </div>
-
-          <div>
-            <label for="attNote" class="block text-xs font-medium text-slate-600 mb-1">หมายเหตุ (ถ้ามี)</label>
-            <input id="attNote" type="text" placeholder="เช่น เข้ากะเช้า / ฝนตก" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
-          </div>
-
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition cursor-pointer">
-            บันทึกลงเวลาเข้างาน
-          </button>
-        </form>
-
-        <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">รายการลงเวลาวันที่เลือก</h2>
-              <p id="attSummaryText" class="text-xs text-slate-500 mt-0.5">มาทำงาน 0 คน • มาสาย 0 คน • ค่าปรับรวม 0 บาท</p>
-            </div>
-            <button id="syncNowBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 transition cursor-pointer hidden">
-              ซิงก์ Google Sheets
-            </button>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr class="border-b border-slate-200 text-xs text-slate-500">
-                  <th class="py-2.5 pr-3">พนักงาน</th>
-                  <th class="py-2.5 px-3">เวลาเข้า</th>
-                  <th class="py-2.5 px-3">สาย (นาที)</th>
-                  <th class="py-2.5 px-3">ค่าปรับ</th>
-                  <th class="py-2.5 pl-3 text-right">จัดการ</th>
-                </tr>
-              </thead>
-              <tbody id="attendanceTableBody" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
+    <!-- แท็บ 1: ลงชื่อเข้างานทันที -->
+    <main id="panel-checkin" class="tab-panel p-4 space-y-4">
+      <!-- การ์ดสรุป 3 ช่อง -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="bg-white rounded-2xl p-3 border border-slate-200/80 text-center shadow-2xs">
+          <div class="text-[11px] text-slate-500">มาทำงานแล้ว</div>
+          <div id="statCheckedIn" class="text-xl font-bold text-slate-900 mt-1">0<span class="text-xs font-medium text-slate-400">/5</span></div>
         </div>
+        <div class="bg-emerald-50/70 rounded-2xl p-3 border border-emerald-200/80 text-center shadow-2xs">
+          <div class="text-[11px] text-emerald-700 leading-tight">ตรงเวลา (ได้ทิป)</div>
+          <div id="statOnTime" class="text-xl font-bold text-emerald-600 mt-1">0</div>
+        </div>
+        <div class="bg-rose-50/70 rounded-2xl p-3 border border-rose-200/80 text-center shadow-2xs">
+          <div class="text-[11px] text-rose-700 leading-tight">มาสาย (ไม่ได้ทิป)</div>
+          <div id="statLate" class="text-xl font-bold text-rose-600 mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- หัวข้อรายชื่อ -->
+      <div class="flex items-center justify-between pt-1">
+        <div class="flex items-center gap-2 text-xs font-semibold text-slate-600">
+          <span>แตะที่ชื่อเพื่อลงเวลาเข้างาน</span>
+        </div>
+        <span id="todayShortCode" class="text-[11px] text-slate-400"></span>
+      </div>
+
+      <!-- รายการการ์ดพนักงาน -->
+      <div id="staffCheckinList" class="space-y-3"></div>
+    </main>
+
+    <!-- แท็บ 2: ทิปรายวัน -->
+    <section id="panel-daily-tip" class="tab-panel hidden p-4 space-y-4">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+        <h2 class="text-sm font-bold text-slate-900">คำนวณทิปรายวัน (เฉพาะคนตรงเวลา)</h2>
+        <div>
+          <label for="dailyTipInput" class="block text-xs text-slate-600 mb-1">ยอดทิปรวมวันนี้ (บาท)</label>
+          <input id="dailyTipInput" type="number" min="0" step="1" placeholder="0" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <button id="saveDailyTipBtn" type="button" class="w-full py-2.5 rounded-xl bg-orange-500 text-white text-sm font-semibold hover:bg-orange-600 transition cursor-pointer">
+          คำนวณและบันทึกทิปวันนี้
+        </button>
+      </div>
+
+      <div id="dailyTipResultBox" class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2.5 text-sm"></div>
+    </section>
+
+    <!-- แท็บ 3: สรุปรายเดือน -->
+    <section id="panel-monthly" class="tab-panel hidden p-4 space-y-4">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900">สรุปการลงเวลา &amp; แชร์ LINE</h2>
+          <button id="copySummaryBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-500 transition cursor-pointer">
+            คัดลอกข้อความ
+          </button>
+        </div>
+        <textarea id="monthlySummaryText" rows="10" readonly class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800 leading-relaxed"></textarea>
+        <a id="lineShareBtn" href="#" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
+          เปิดแชร์สรุปไปที่ LINE
+        </a>
       </div>
     </section>
 
-    <!-- แท็บ 2: คำนวณทิปรวม -->
-    <section id="tab-tips" class="tab-panel hidden space-y-5">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
-          <h2 class="text-base font-bold text-slate-900">ตั้งค่าการแบ่งทิปรวม</h2>
+    <!-- แท็บ 4: จัดการ / ประวัติ -->
+    <section id="panel-manage" class="tab-panel hidden p-4 space-y-4">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+        <h2 class="text-sm font-bold text-slate-900">ตั้งค่าเวลาตัดสาย &amp; รายชื่อพนักงาน</h2>
 
-          <div>
-            <label for="tipDate" class="block text-xs font-medium text-slate-600 mb-1">วันที่คำนวณทิป</label>
-            <input id="tipDate" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
-          </div>
+        <div>
+          <label for="cutoffTimeInput" class="block text-xs text-slate-600 mb-1">เวลาตัดสายเข้างาน</label>
+          <input id="cutoffTimeInput" type="time" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
 
-          <div>
-            <label for="tipTotalPool" class="block text-xs font-medium text-slate-600 mb-1">ยอดทิปรวมทั้งวัน (บาท)</label>
-            <input id="tipTotalPool" type="number" min="0" step="1" value="0" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
-          </div>
-
-          <div>
-            <label for="tipSplitMode" class="block text-xs font-medium text-slate-600 mb-1">วิธีแบ่งทิป</label>
-            <select id="tipSplitMode" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
-              <option value="equal">หารเท่ากันตามคนที่มาทำงานวันนี้</option>
-              <option value="ontime_bonus">ให้คนไม่สายได้น้ำหนักมากกว่า (1.2x คนสาย 1.0x)</option>
-            </select>
-          </div>
-
-          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-            <input id="includeFineInTip" type="checkbox" class="rounded border-slate-300 text-slate-900 focus:ring-slate-900" />
-            <span>นำค่าปรับสายรวมเข้ากองทิปด้วย</span>
-          </label>
-
-          <button id="calcTipBtn" type="button" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition cursor-pointer">
-            คำนวณทิปทันที
+        <div class="flex gap-2">
+          <input id="addEmployeeInput" type="text" placeholder="เพิ่มชื่อพนักงาน เช่น น้องบีม" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+          <button id="addEmployeeBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition cursor-pointer">
+            เพิ่ม
           </button>
         </div>
 
-        <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">ตารางสรุปทิปรายบุคคล</h2>
-              <p id="tipOverviewText" class="text-xs text-slate-500 mt-0.5">กองทิปรวม 0 บาท • ผู้มีสิทธิ์รับทิป 0 คน</p>
-            </div>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr class="border-b border-slate-200 text-xs text-slate-500">
-                  <th class="py-2.5 pr-3">พนักงาน</th>
-                  <th class="py-2.5 px-3">สถานะเข้างาน</th>
-                  <th class="py-2.5 px-3">ทิปที่ได้</th>
-                  <th class="py-2.5 px-3">หักค่าปรับสาย</th>
-                  <th class="py-2.5 pl-3 text-right">สุทธิที่ได้รับ</th>
-                </tr>
-              </thead>
-              <tbody id="tipTableBody" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-        </div>
+        <ul id="employeeManageList" class="divide-y divide-slate-100 text-sm pt-1"></ul>
       </div>
-    </section>
 
-    <!-- แท็บ 3: สรุป & แชร์ LINE -->
-    <section id="tab-summary" class="tab-panel hidden space-y-5">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">ข้อความสรุปประจำวันสำหรับส่ง LINE</h2>
-            <p class="text-xs text-slate-500 mt-0.5">คัดลอกข้อความหรือเปิดส่งต่อใน LINE ได้ทันที</p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button id="copyLineBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-semibold hover:bg-emerald-500 transition cursor-pointer">
-              คัดลอกข้อความสรุป
-            </button>
-            <a id="shareLineLink" href="#" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold hover:bg-slate-800 transition inline-flex items-center">
-              เปิดแชร์ไปที่ LINE
-            </a>
-          </div>
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+        <h3 class="text-sm font-bold text-slate-900">ส่งออก CSV &amp; รีเซ็ตข้อมูลวันนี้</h3>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="exportCsvBtn" type="button" class="py-2.5 rounded-xl border border-slate-300 text-slate-800 text-xs font-semibold hover:bg-slate-50 transition cursor-pointer">
+            ดาวน์โหลด CSV
+          </button>
+          <button id="resetTodayBtn" type="button" class="py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100 transition cursor-pointer">
+            ล้างการลงชื่อวันนี้
+          </button>
         </div>
 
-        <textarea id="lineSummaryText" rows="12" readonly class="w-full rounded-xl border border-slate-300 bg-slate-50 p-4 text-sm text-slate-800 leading-relaxed focus:outline-none"></textarea>
-      </div>
-    </section>
-
-    <!-- แท็บ 4: จัดการ / ประวัติ (เฉพาะเจ้าของ 0000 และแอดมิน 6666) -->
-    <section id="tab-manage" class="tab-panel hidden space-y-5">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
-          <h2 class="text-base font-bold text-slate-900">จัดการรายชื่อพนักงาน</h2>
+        <div id="adminGoogleSheetBox" class="hidden pt-3 border-t border-slate-100 space-y-2">
+          <label for="googleSheetUrlInput" class="block text-xs font-semibold text-slate-700">Google Sheets Web App URL (แอดมิน)</label>
           <div class="flex gap-2">
-            <input id="newStaffNameInput" type="text" placeholder="พิมพ์ชื่อพนักงานใหม่..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
-            <button id="addStaffBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition cursor-pointer">
-              เพิ่มชื่อ
+            <input id="googleSheetUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
+            <button id="saveSheetUrlBtn" type="button" class="px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-semibold hover:bg-amber-300 transition cursor-pointer">
+              บันทึก
             </button>
           </div>
-          <ul id="staffListManage" class="divide-y divide-slate-100 text-sm"></ul>
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
-          <h2 class="text-base font-bold text-slate-900">ส่งออกข้อมูล &amp; ตั้งค่า Google Sheets</h2>
-
-          <div class="flex flex-wrap gap-2">
-            <button id="exportCsvBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-800 text-xs sm:text-sm font-semibold hover:bg-slate-50 transition cursor-pointer">
-              ดาวน์โหลดไฟล์ CSV
-            </button>
-            <button id="clearAllDataBtn" type="button" class="px-4 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs sm:text-sm font-semibold hover:bg-rose-100 transition cursor-pointer">
-              ล้างข้อมูลทั้งหมดในเครื่อง
-            </button>
-          </div>
-
-          <div id="adminSheetBox" class="pt-3 border-t border-slate-100 space-y-2 hidden">
-            <label for="sheetWebAppUrl" class="block text-xs font-semibold text-slate-700">Google Sheets Web App URL (โหมดแอดมิน)</label>
-            <div class="flex gap-2">
-              <input id="sheetWebAppUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
-              <button id="saveSheetUrlBtn" type="button" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs sm:text-sm font-semibold hover:bg-amber-300 transition cursor-pointer">
-                บันทึก URL
-              </button>
-            </div>
-          </div>
+          <button id="syncSheetBtn" type="button" class="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-500 transition cursor-pointer">
+            ส่งข้อมูลขึ้น Google Sheets ตอนนี้
+          </button>
         </div>
       </div>
     </section>
-  </main>
+  </div>
 
   <!-- โมดอลเปลี่ยนโหมด / PIN -->
-  <div id="roleModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 px-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+  <div id="pinModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 px-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-slate-900">เปลี่ยนโหมดผู้ใช้งาน</h3>
-        <button id="closeRoleModalBtn" type="button" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
+        <button id="closePinModalBtn" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer">&times;</button>
       </div>
 
-      <p class="text-xs text-slate-500">เลือกโหมดพนักงานเพื่อใช้งานทั่วไป หรือกรอก PIN เจ้าของ / แอดมิน</p>
-
-      <button id="switchToStaffBtn" type="button" class="w-full py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 hover:bg-slate-50 transition cursor-pointer">
-        กลับสู่โหมดพนักงาน (ไม่ต้องใช้ PIN)
+      <button id="backToStaffModeBtn" type="button" class="w-full py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition cursor-pointer">
+        โหมดพนักงาน (ลงชื่อเข้างานอย่างเดียว)
       </button>
 
-      <form id="pinForm" class="space-y-3 pt-2 border-t border-slate-100">
+      <form id="pinModalForm" class="space-y-3 pt-2 border-t border-slate-100">
         <div>
-          <label for="pinInput" class="block text-xs font-medium text-slate-700 mb-1">รหัส PIN (เจ้าของ / แอดมิน)</label>
-          <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="กรอกรหัส PIN" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          <label for="pinCodeInput" class="block text-xs font-medium text-slate-700 mb-1">กรอก PIN เจ้าของ (0000) หรือแอดมิน (6666)</label>
+          <input id="pinCodeInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-orange-500" />
         </div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition cursor-pointer">
-          ยืนยันรหัส PIN
+          ปลดล็อกโหมดจัดการ
         </button>
       </form>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = 'ounporn_miang_pla_pao_v1';
-    const ROLE_PINS = {
-      owner: '0000',
-      admin: '6666'
-    };
+    const STORAGE_KEY = 'ounporn_instant_checkin_v1';
+    const PINS = { owner: '0000', admin: '6666' };
 
-    const defaultState = {
+    const defaultData = {
       role: 'staff',
-      staff: ['ปอม', 'อ้วน', 'ผอม'],
-      attendance: [],
-      tipPools: {},
+      cutoffTime: '10:05',
+      employees: ['น้องบีม', 'พี่เอ', 'น้องมายด์', 'น้องเจ', 'น้องปอม'],
+      logsByDate: {},
+      tipsByDate: {},
       sheetUrl: ''
     };
 
-    function loadState() {
+    function loadData() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(defaultState);
+        if (!raw) return structuredClone(defaultData);
         const parsed = JSON.parse(raw);
         return {
           role: parsed.role || 'staff',
-          staff: Array.isArray(parsed.staff) && parsed.staff.length ? parsed.staff : [...defaultState.staff],
-          attendance: Array.isArray(parsed.attendance) ? parsed.attendance : [],
-          tipPools: parsed.tipPools && typeof parsed.tipPools === 'object' ? parsed.tipPools : {},
+          cutoffTime: parsed.cutoffTime || '10:05',
+          employees: Array.isArray(parsed.employees) && parsed.employees.length ? parsed.employees : [...defaultData.employees],
+          logsByDate: parsed.logsByDate && typeof parsed.logsByDate === 'object' ? parsed.logsByDate : {},
+          tipsByDate: parsed.tipsByDate && typeof parsed.tipsByDate === 'object' ? parsed.tipsByDate : {},
           sheetUrl: typeof parsed.sheetUrl === 'string' ? parsed.sheetUrl : ''
         };
-      } catch (err) {
-        return structuredClone(defaultState);
+      } catch (e) {
+        return structuredClone(defaultData);
       }
     }
 
-    let state = loadState();
+    let appData = loadData();
+    let activeTab = 'checkin';
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      updateSyncBadge();
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
     }
 
-    function showAlert(message, type = 'info') {
-      const box = document.getElementById('alertBox');
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toastBox');
       const styles = {
         success: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-        error: 'bg-rose-50 text-rose-800 border-rose-200',
-        info: 'bg-slate-100 text-slate-800 border-slate-200'
+        warn: 'bg-amber-50 text-amber-800 border-amber-200',
+        error: 'bg-rose-50 text-rose-800 border-rose-200'
       };
-      box.className = `rounded-xl px-4 py-3 text-sm font-medium border ${styles[type] || styles.info}`;
-      box.textContent = message;
+      box.className = `mx-4 mt-3 px-3.5 py-2.5 rounded-xl text-xs font-medium border ${styles[type] || styles.success}`;
+      box.textContent = msg;
       box.classList.remove('hidden');
-      clearTimeout(showAlert._timer);
-      showAlert._timer = setTimeout(() => {
-        box.classList.add('hidden');
-      }, 3500);
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => box.classList.add('hidden'), 3000);
     }
 
-    function todayISO() {
+    function getTodayKey() {
       const now = new Date();
       const offset = now.getTimezoneOffset() * 60000;
       return new Date(now.getTime() - offset).toISOString().slice(0, 10);
     }
 
-    function nowTimeHHMM() {
+    function getThaiFullDate() {
+      return new Date().toLocaleDateString('th-TH', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+    }
+
+    function getCurrentHHMM() {
       const now = new Date();
       return now.toTimeString().slice(0, 5);
     }
 
-    function timeToMinutes(hhmm) {
-      if (!hhmm || !hhmm.includes(':')) return 0;
-      const [h, m] = hhmm.split(':').map(Number);
+    function toMinutes(hhmm) {
+      const [h, m] = String(hhmm || '00:00').split(':').map(Number);
       return (h * 60) + m;
     }
 
-    function calcLateAndFine(attTime, shiftStart, graceMin, finePerMin) {
-      const diff = timeToMinutes(attTime) - (timeToMinutes(shiftStart) + Number(graceMin || 0));
-      const lateMinutes = diff > 0 ? diff : 0;
-      const fine = lateMinutes * Number(finePerMin || 0);
-      return { lateMinutes, fine };
+    function updateClockAndDate() {
+      const now = new Date();
+      document.getElementById('liveClock').textContent = now.toTimeString().slice(0, 8);
+      document.getElementById('thaiDateLabel').textContent = getThaiFullDate();
+      document.getElementById('cutoffLabel').textContent = `ตัดสาย ${appData.cutoffTime} น.`;
+      document.getElementById('todayShortCode').textContent = `วันที่ ${getTodayKey()}`;
     }
 
-    function switchTab(tabName) {
-      if (tabName === 'manage' && state.role === 'staff') {
-        showAlert('ต้องเข้าสู่โหมดเจ้าของหรือแอดมินก่อนใช้งานหน้าจัดการ', 'error');
-        return;
+    function getTodayLogs() {
+      const key = getTodayKey();
+      if (!appData.logsByDate[key]) {
+        appData.logsByDate[key] = {};
       }
-
-      document.querySelectorAll('.nav-tab').forEach((btn) => {
-        const isActive = btn.dataset.tab === tabName;
-        btn.classList.toggle('tab-active', isActive);
-        btn.classList.toggle('tab-inactive', !isActive);
-      });
-
-      document.querySelectorAll('.tab-panel').forEach((panel) => {
-        panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
-      });
-
-      if (tabName === 'tips') renderTips();
-      if (tabName === 'summary') renderLineSummary();
-      if (tabName === 'manage') renderManage();
+      return appData.logsByDate[key];
     }
 
-    function updateRoleUI() {
-      const badge = document.getElementById('roleBadge');
-      const manageBtn = document.getElementById('manageTabBtn');
-      const adminSheetBox = document.getElementById('adminSheetBox');
-
-      if (state.role === 'admin') {
-        badge.textContent = 'โหมดแอดมิน';
-        badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-200 border border-amber-300/40';
-        manageBtn.classList.remove('hidden');
-        adminSheetBox.classList.remove('hidden');
-      } else if (state.role === 'owner') {
-        badge.textContent = 'โหมดเจ้าของร้าน';
-        badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-sky-400/20 text-sky-200 border border-sky-300/40';
-        manageBtn.classList.remove('hidden');
-        adminSheetBox.classList.add('hidden');
-      } else {
-        badge.textContent = 'โหมดพนักงาน';
-        badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
-        manageBtn.classList.add('hidden');
-        adminSheetBox.classList.add('hidden');
-        const activePanel = document.querySelector('.tab-panel:not(.hidden)');
-        if (activePanel && activePanel.id === 'tab-manage') {
-          switchTab('attendance');
-        }
-      }
-      updateSyncBadge();
-    }
-
-    function updateSyncBadge() {
-      const syncBadge = document.getElementById('syncBadge');
-      const syncBtn = document.getElementById('syncNowBtn');
-      if (state.sheetUrl) {
-        syncBadge.textContent = 'เชื่อม Google Sheets แล้ว';
-        syncBadge.className = 'px-3 py-1 rounded-full text-xs font-medium bg-emerald-900/70 text-emerald-200 border border-emerald-700';
-        syncBtn.classList.remove('hidden');
-      } else {
-        syncBadge.textContent = 'บันทึกในเครื่อง (พร้อมใช้)';
-        syncBadge.className = 'px-3 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700';
-        syncBtn.classList.add('hidden');
-      }
-    }
-
-    function renderStaffSelect() {
-      const select = document.getElementById('attStaffSelect');
-      select.innerHTML = state.staff
-        .map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`)
-        .join('');
-    }
-
-    function escapeHtml(str) {
-      return String(str)
+    function escapeHtml(text) {
+      return String(text)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
     }
 
-    function getAttendanceByDate(dateStr) {
-      return state.attendance.filter((item) => item.date === dateStr);
-    }
+    function renderCheckinBoard() {
+      const logs = getTodayLogs();
+      const totalStaff = appData.employees.length;
+      const checkedEntries = Object.values(logs);
+      const checkedCount = checkedEntries.length;
+      const onTimeCount = checkedEntries.filter((item) => !item.isLate).length;
+      const lateCount = checkedEntries.filter((item) => item.isLate).length;
 
-    function renderAttendance() {
-      const dateStr = document.getElementById('attDate').value || todayISO();
-      const rows = getAttendanceByDate(dateStr);
-      const tbody = document.getElementById('attendanceTableBody');
+      document.getElementById('statCheckedIn').innerHTML =
+        `${checkedCount}<span class="text-xs font-medium text-slate-400">/${totalStaff}</span>`;
+      document.getElementById('statOnTime').textContent = String(onTimeCount);
+      document.getElementById('statLate').textContent = String(lateCount);
 
-      const lateCount = rows.filter((r) => r.lateMinutes > 0).length;
-      const totalFine = rows.reduce((sum, r) => sum + Number(r.fine || 0), 0);
+      const listEl = document.getElementById('staffCheckinList');
+      listEl.innerHTML = appData.employees.map((name) => {
+        const record = logs[name];
+        const initial = name.replace(/^(น้อง|พี่)/, '').trim().charAt(0).toUpperCase() || 'พ';
 
-      document.getElementById('attSummaryText').textContent =
-        `มาทำงาน ${rows.length} คน • มาสาย ${lateCount} คน • ค่าปรับรวม ${totalFine.toLocaleString()} บาท`;
+        if (record) {
+          const isLate = Boolean(record.isLate);
+          return `
+            <div class="rounded-2xl p-4 border flex items-center justify-between gap-3 ${
+              isLate
+                ? 'bg-rose-50/70 border-rose-200'
+                : 'bg-emerald-50/70 border-emerald-200'
+            }">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 ${
+                  isLate ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'
+                }">
+                  ${escapeHtml(initial)}
+                </div>
+                <div class="truncate">
+                  <div class="font-bold text-slate-900 text-sm truncate">${escapeHtml(name)}</div>
+                  <div class="text-xs text-slate-600 mt-0.5">เข้างาน ${escapeHtml(record.time)} น.</div>
+                </div>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-semibold shrink-0 ${
+                isLate
+                  ? 'bg-rose-100 text-rose-700 border border-rose-200'
+                  : 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+              }">
+                ${isLate ? 'มาสาย (ไม่ได้ทิป)' : 'ตรงเวลา (ได้ทิป)'}
+              </span>
+            </div>
+          `;
+        }
 
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400 text-xs">ยังไม่มีรายการลงเวลาในวันที่เลือก</td></tr>`;
-        return;
-      }
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/90 flex items-center justify-between gap-3 shadow-2xs">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-sm shrink-0">
+                ${escapeHtml(initial)}
+              </div>
+              <div class="truncate">
+                <div class="font-bold text-slate-900 text-sm truncate">${escapeHtml(name)}</div>
+                <div class="text-xs text-slate-400 mt-0.5">กดเพื่อลงเวลาเข้างาน</div>
+              </div>
+            </div>
+            <button type="button" data-emp="${escapeHtml(name)}" class="checkin-now-btn px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold shadow-2xs transition cursor-pointer shrink-0">
+              ลงชื่อ
+            </button>
+          </div>
+        `;
+      }).join('');
 
-      tbody.innerHTML = rows.map((row) => `
-        <tr>
-          <td class="py-2.5 pr-3 font-medium text-slate-900">${escapeHtml(row.staff)}</td>
-          <td class="py-2.5 px-3 text-slate-700">${escapeHtml(row.time)}</td>
-          <td class="py-2.5 px-3 ${row.lateMinutes > 0 ? 'text-rose-600 font-semibold' : 'text-emerald-700'}">${row.lateMinutes > 0 ? `${row.lateMinutes} นาที` : 'ตรงเวลา'}</td>
-          <td class="py-2.5 px-3 text-slate-700">${Number(row.fine || 0).toLocaleString()} บ.</td>
-          <td class="py-2.5 pl-3 text-right">
-            <button type="button" data-del-id="${escapeHtml(row.id)}" class="del-att-btn text-xs text-rose-600 hover:underline cursor-pointer">ลบ</button>
-          </td>
-        </tr>
-      `).join('');
-
-      tbody.querySelectorAll('.del-att-btn').forEach((btn) => {
+      listEl.querySelectorAll('.checkin-now-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const id = btn.dataset.delId;
-          state.attendance = state.attendance.filter((item) => item.id !== id);
-          saveState();
-          renderAttendance();
-          showAlert('ลบรายการลงเวลาเรียบร้อยแล้ว', 'info');
+          const empName = btn.dataset.emp;
+          const nowHHMM = getCurrentHHMM();
+          const isLate = toMinutes(nowHHMM) > toMinutes(appData.cutoffTime);
+          logs[empName] = {
+            time: nowHHMM,
+            isLate,
+            recordedAt: new Date().toISOString()
+          };
+          saveData();
+          renderCheckinBoard();
+          showToast(
+            `${empName} ลงชื่อเวลา ${nowHHMM} น. (${isLate ? 'มาสาย' : 'ตรงเวลา'})`,
+            isLate ? 'warn' : 'success'
+          );
         });
       });
     }
 
-    function computeTipRows(dateStr) {
-      const attRows = getAttendanceByDate(dateStr);
-      const poolConfig = state.tipPools[dateStr] || { totalTip: 0, mode: 'equal', includeFine: false };
-      const finesSum = attRows.reduce((sum, r) => sum + Number(r.fine || 0), 0);
-      const distributablePool = Number(poolConfig.totalTip || 0) + (poolConfig.includeFine ? finesSum : 0);
-
-      if (!attRows.length) {
-        return { rows: [], distributablePool, totalTip: Number(poolConfig.totalTip || 0) };
-      }
-
-      const weights = attRows.map((r) => {
-        if (poolConfig.mode === 'ontime_bonus') {
-          return r.lateMinutes > 0 ? 1 : 1.2;
-        }
-        return 1;
-      });
-      const weightSum = weights.reduce((a, b) => a + b, 0) || 1;
-
-      const rows = attRows.map((r, idx) => {
-        const rawTip = (distributablePool * weights[idx]) / weightSum;
-        const tipAmount = Math.round(rawTip);
-        const fineAmount = Number(r.fine || 0);
-        const netAmount = tipAmount - fineAmount;
-        return {
-          ...r,
-          tipAmount,
-          fineAmount,
-          netAmount
-        };
-      });
-
-      return { rows, distributablePool, totalTip: Number(poolConfig.totalTip || 0) };
+    function isUnlocked() {
+      return appData.role === 'owner' || appData.role === 'admin';
     }
 
-    function renderTips() {
-      const tipDateInput = document.getElementById('tipDate');
-      if (!tipDateInput.value) {
-        tipDateInput.value = document.getElementById('attDate').value || todayISO();
+    function updateRoleHeaderAndLocks() {
+      const statusText = document.getElementById('roleStatusText');
+      const locks = document.querySelectorAll('.lock-icon');
+      const adminBox = document.getElementById('adminGoogleSheetBox');
+
+      if (appData.role === 'admin') {
+        statusText.textContent = 'โหมดแอดมิน (ปลดล็อกทั้งหมด)';
+        locks.forEach((el) => el.classList.add('hidden'));
+        adminBox.classList.remove('hidden');
+      } else if (appData.role === 'owner') {
+        statusText.textContent = 'โหมดเจ้าของร้าน (ปลดล็อกแล้ว)';
+        locks.forEach((el) => el.classList.add('hidden'));
+        adminBox.classList.add('hidden');
+      } else {
+        statusText.textContent = 'โหมดพนักงาน (ลงชื่อเท่านั้น)';
+        locks.forEach((el) => el.classList.remove('hidden'));
+        adminBox.classList.add('hidden');
+        if (activeTab !== 'checkin') {
+          switchTab('checkin');
+        }
       }
-      const dateStr = tipDateInput.value;
-      const config = state.tipPools[dateStr] || { totalTip: 0, mode: 'equal', includeFine: false };
+    }
 
-      document.getElementById('tipTotalPool').value = config.totalTip;
-      document.getElementById('tipSplitMode').value = config.mode;
-      document.getElementById('includeFineInTip').checked = Boolean(config.includeFine);
-
-      const { rows, distributablePool } = computeTipRows(dateStr);
-      document.getElementById('tipOverviewText').textContent =
-        `กองทิปแบ่งจริง ${distributablePool.toLocaleString()} บาท • ผู้มีสิทธิ์รับทิป ${rows.length} คน`;
-
-      const tbody = document.getElementById('tipTableBody');
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400 text-xs">ยังไม่มีข้อมูลพนักงานที่มาทำงานในวันที่เลือก</td></tr>`;
+    function switchTab(tabName) {
+      if (tabName !== 'checkin' && !isUnlocked()) {
+        document.getElementById('pinCodeInput').value = '';
+        const modal = document.getElementById('pinModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        showToast('กรุณากรอก PIN เจ้าของ (0000) หรือแอดมิน (6666)', 'warn');
         return;
       }
 
-      tbody.innerHTML = rows.map((r) => `
-        <tr>
-          <td class="py-2.5 pr-3 font-medium text-slate-900">${escapeHtml(r.staff)}</td>
-          <td class="py-2.5 px-3 ${r.lateMinutes > 0 ? 'text-rose-600' : 'text-emerald-700'}">${r.lateMinutes > 0 ? `สาย ${r.lateMinutes} นาที` : 'ตรงเวลา'}</td>
-          <td class="py-2.5 px-3 text-slate-800">${r.tipAmount.toLocaleString()} บ.</td>
-          <td class="py-2.5 px-3 text-rose-600">-${r.fineAmount.toLocaleString()} บ.</td>
-          <td class="py-2.5 pl-3 text-right font-bold text-slate-900">${r.netAmount.toLocaleString()} บ.</td>
-        </tr>
-      `).join('');
+      activeTab = tabName;
+      document.querySelectorAll('.subtab-btn').forEach((btn) => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('subtab-active', active);
+        btn.classList.toggle('subtab-inactive', !active);
+      });
+
+      document.querySelectorAll('.tab-panel').forEach((panel) => {
+        panel.classList.toggle('hidden', panel.id !== `panel-${tabName}`);
+      });
+
+      if (tabName === 'daily-tip') renderDailyTipTab();
+      if (tabName === 'monthly') renderMonthlySummaryTab();
+      if (tabName === 'manage') renderManageTab();
     }
 
-    function renderLineSummary() {
-      const dateStr = document.getElementById('tipDate').value || document.getElementById('attDate').value || todayISO();
-      const { rows, distributablePool, totalTip } = computeTipRows(dateStr);
+    function renderDailyTipTab() {
+      const key = getTodayKey();
+      const totalTip = Number(appData.tipsByDate[key] || 0);
+      document.getElementById('dailyTipInput').value = totalTip;
+
+      const logs = getTodayLogs();
+      const eligibleNames = appData.employees.filter((name) => logs[name] && !logs[name].isLate);
+      const perPerson = eligibleNames.length > 0 ? Math.floor(totalTip / eligibleNames.length) : 0;
+
+      const resultBox = document.getElementById('dailyTipResultBox');
+      resultBox.innerHTML = `
+        <div class="flex justify-between text-xs text-slate-500">
+          <span>คนตรงเวลา (ได้ทิป)</span>
+          <span class="font-bold text-slate-800">${eligibleNames.length} คน</span>
+        </div>
+        <div class="flex justify-between text-xs text-slate-500">
+          <span>แบ่งต่อคน</span>
+          <span class="font-bold text-emerald-600">${perPerson.toLocaleString()} บาท</span>
+        </div>
+        <div class="pt-2 border-t border-slate-100 space-y-1.5">
+          ${eligibleNames.length
+            ? eligibleNames.map((n) => `<div class="flex justify-between text-xs"><span>${escapeHtml(n)}</span><span class="font-semibold">${perPerson.toLocaleString()} บ.</span></div>`).join('')
+            : '<div class="text-xs text-slate-400">ยังไม่มีพนักงานที่ลงชื่อตรงเวลาในวันนี้</div>'}
+        </div>
+      `;
+    }
+
+    function renderMonthlySummaryTab() {
+      const key = getTodayKey();
+      const logs = getTodayLogs();
+      const totalTip = Number(appData.tipsByDate[key] || 0);
+      const eligible = appData.employees.filter((n) => logs[n] && !logs[n].isLate);
+      const perTip = eligible.length ? Math.floor(totalTip / eligible.length) : 0;
 
       const lines = [
-        `สรุปงาน & ทิป - อ้วนผอมเมี่ยงปลาเผา`,
-        `วันที่: ${dateStr}`,
-        `ยอดทิปรวม: ${totalTip.toLocaleString()} บาท (กองแบ่ง: ${distributablePool.toLocaleString()} บาท)`,
-        `มาทำงาน: ${rows.length} คน`,
-        `-------------------------`
+        `อ้วนผอมเมี่ยงปลาเผา`,
+        `${getThaiFullDate()} (ตัดสาย ${appData.cutoffTime} น.)`,
+        `ทิปรวมวันนี้: ${totalTip.toLocaleString()} บ. (ได้คนละ ${perTip.toLocaleString()} บ.)`,
+        `--------------------`
       ];
 
-      if (!rows.length) {
-        lines.push('ยังไม่มีข้อมูลลงเวลาในวันนี้');
-      } else {
-        rows.forEach((r) => {
-          const statusLabel = r.lateMinutes > 0 ? `สาย ${r.lateMinutes}น. (ปรับ ${r.fineAmount}บ.)` : 'ตรงเวลา';
-          lines.push(`• ${r.staff}: ${statusLabel} | ทิป ${r.tipAmount.toLocaleString()}บ. | สุทธิ ${r.netAmount.toLocaleString()}บ.`);
-        });
-      }
+      appData.employees.forEach((name) => {
+        const rec = logs[name];
+        if (!rec) {
+          lines.push(`• ${name}: ยังไม่ลงชื่อ`);
+        } else if (rec.isLate) {
+          lines.push(`• ${name}: เข้า ${rec.time} น. (มาสาย - ไม่ได้ทิป)`);
+        } else {
+          lines.push(`• ${name}: เข้า ${rec.time} น. (ตรงเวลา - ได้ทิป ${perTip.toLocaleString()} บ.)`);
+        }
+      });
 
       const text = lines.join('\n');
-      document.getElementById('lineSummaryText').value = text;
-      document.getElementById('shareLineLink').href = `https://line.me/R/msg/text/?${encodeURIComponent(text)}`;
+      document.getElementById('monthlySummaryText').value = text;
+      document.getElementById('lineShareBtn').href = `https://line.me/R/msg/text/?${encodeURIComponent(text)}`;
     }
 
-    function renderManage() {
-      const ul = document.getElementById('staffListManage');
-      ul.innerHTML = state.staff.map((name, idx) => `
+    function renderManageTab() {
+      document.getElementById('cutoffTimeInput').value = appData.cutoffTime;
+      document.getElementById('googleSheetUrlInput').value = appData.sheetUrl || '';
+
+      const ul = document.getElementById('employeeManageList');
+      ul.innerHTML = appData.employees.map((name, idx) => `
         <li class="py-2 flex items-center justify-between">
           <span class="font-medium text-slate-800">${escapeHtml(name)}</span>
-          ${state.staff.length > 1
-            ? `<button type="button" data-idx="${idx}" class="rm-staff-btn text-xs text-rose-600 hover:underline cursor-pointer">ลบชื่อ</button>`
-            : `<span class="text-xs text-slate-400">ขั้นต่ำ 1 คน</span>`}
+          ${appData.employees.length > 1
+            ? `<button type="button" data-idx="${idx}" class="del-emp-btn text-xs text-rose-600 hover:underline cursor-pointer">ลบ</button>`
+            : `<span class="text-xs text-slate-400">อย่างน้อย 1 คน</span>`}
         </li>
       `).join('');
 
-      ul.querySelectorAll('.rm-staff-btn').forEach((btn) => {
+      ul.querySelectorAll('.del-emp-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const idx = Number(btn.dataset.idx);
-          state.staff.splice(idx, 1);
-          saveState();
-          renderStaffSelect();
-          renderManage();
-          showAlert('ลบรายชื่อพนักงานแล้ว', 'info');
+          appData.employees.splice(Number(btn.dataset.idx), 1);
+          saveData();
+          renderCheckinBoard();
+          renderManageTab();
+          showToast('ลบชื่อพนักงานแล้ว');
         });
       });
-
-      document.getElementById('sheetWebAppUrl').value = state.sheetUrl || '';
     }
 
-    async function syncToGoogleSheets() {
-      if (!state.sheetUrl) {
-        showAlert('ยังไม่ได้ตั้งค่า Google Sheets Web App URL', 'error');
-        return;
-      }
-      try {
-        await fetch(state.sheetUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            shop: 'อ้วนผอมเมี่ยงปลาเผา',
-            exportedAt: new Date().toISOString(),
-            attendance: state.attendance,
-            tipPools: state.tipPools
-          })
-        });
-        showAlert('ส่งข้อมูลไปที่ Google Sheets เรียบร้อยแล้ว', 'success');
-      } catch (err) {
-        showAlert('ไม่สามารถเชื่อมต่อ Google Sheets ได้', 'error');
-      }
-    }
-
-    // ผูกเหตุการณ์เปลี่ยนแท็บ
-    document.querySelectorAll('.nav-tab').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        switchTab(btn.dataset.tab);
-      });
+    // ผูกปุ่มแท็บ
+    document.querySelectorAll('.subtab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
-    // ผูกเหตุการณ์โมดอล PIN
-    const roleModal = document.getElementById('roleModal');
+    // โมดอล PIN
+    const pinModal = document.getElementById('pinModal');
     document.getElementById('openRoleModalBtn').addEventListener('click', () => {
-      document.getElementById('pinInput').value = '';
-      roleModal.classList.remove('hidden');
-      roleModal.classList.add('flex');
+      document.getElementById('pinCodeInput').value = '';
+      pinModal.classList.remove('hidden');
+      pinModal.classList.add('flex');
     });
 
-    document.getElementById('closeRoleModalBtn').addEventListener('click', () => {
-      roleModal.classList.add('hidden');
-      roleModal.classList.remove('flex');
+    document.getElementById('closePinModalBtn').addEventListener('click', () => {
+      pinModal.classList.add('hidden');
+      pinModal.classList.remove('flex');
     });
 
-    document.getElementById('switchToStaffBtn').addEventListener('click', () => {
-      state.role = 'staff';
-      saveState();
-      updateRoleUI();
-      roleModal.classList.add('hidden');
-      roleModal.classList.remove('flex');
-      showAlert('เปลี่ยนเป็นโหมดพนักงานแล้ว', 'info');
+    document.getElementById('backToStaffModeBtn').addEventListener('click', () => {
+      appData.role = 'staff';
+      saveData();
+      updateRoleHeaderAndLocks();
+      pinModal.classList.add('hidden');
+      pinModal.classList.remove('flex');
+      showToast('กลับสู่โหมดพนักงานแล้ว');
     });
 
-    document.getElementById('pinForm').addEventListener('submit', (e) => {
+    document.getElementById('pinModalForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      const pin = document.getElementById('pinInput').value.trim();
-      if (pin === ROLE_PINS.owner) {
-        state.role = 'owner';
-        saveState();
-        updateRoleUI();
-        roleModal.classList.add('hidden');
-        roleModal.classList.remove('flex');
-        showAlert('เข้าสู่โหมดเจ้าของร้านเรียบร้อยแล้ว', 'success');
-      } else if (pin === ROLE_PINS.admin) {
-        state.role = 'admin';
-        saveState();
-        updateRoleUI();
-        roleModal.classList.add('hidden');
-        roleModal.classList.remove('flex');
-        showAlert('เข้าสู่โหมดแอดมินเรียบร้อยแล้ว', 'success');
+      const code = document.getElementById('pinCodeInput').value.trim();
+      if (code === PINS.owner) {
+        appData.role = 'owner';
+      } else if (code === PINS.admin) {
+        appData.role = 'admin';
       } else {
-        showAlert('รหัส PIN ไม่ถูกต้อง', 'error');
-      }
-    });
-
-    // บันทึกลงเวลาเข้างาน
-    document.getElementById('attendanceForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const date = document.getElementById('attDate').value || todayISO();
-      const staff = document.getElementById('attStaffSelect').value;
-      const time = document.getElementById('attTime').value;
-      const shiftStart = document.getElementById('attShiftStart').value || '10:00';
-      const graceMin = Number(document.getElementById('attGraceMin').value || 0);
-      const finePerMin = Number(document.getElementById('attFinePerMin').value || 0);
-      const note = document.getElementById('attNote').value.trim();
-
-      if (!staff || !time) {
-        showAlert('กรุณาเลือกพนักงานและระบุเวลาเข้างาน', 'error');
+        showToast('รหัส PIN ไม่ถูกต้อง', 'error');
         return;
       }
-
-      const { lateMinutes, fine } = calcLateAndFine(time, shiftStart, graceMin, finePerMin);
-      state.attendance.push({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        date,
-        staff,
-        time,
-        shiftStart,
-        lateMinutes,
-        fine,
-        note
-      });
-
-      saveState();
-      renderAttendance();
-      document.getElementById('attNote').value = '';
-      showAlert(`บันทึกเวลาของ ${staff} เรียบร้อยแล้ว`, 'success');
+      saveData();
+      updateRoleHeaderAndLocks();
+      pinModal.classList.add('hidden');
+      pinModal.classList.remove('flex');
+      showToast(`เข้าสู่${appData.role === 'admin' ? 'โหมดแอดมิน' : 'โหมดเจ้าของร้าน'}แล้ว`);
     });
 
-    document.getElementById('attDate').addEventListener('change', renderAttendance);
-
-    // คำนวณทิปรวม
-    document.getElementById('calcTipBtn').addEventListener('click', () => {
-      const dateStr = document.getElementById('tipDate').value || todayISO();
-      const totalTip = Number(document.getElementById('tipTotalPool').value || 0);
-      const mode = document.getElementById('tipSplitMode').value;
-      const includeFine = document.getElementById('includeFineInTip').checked;
-
-      state.tipPools[dateStr] = { totalTip, mode, includeFine };
-      saveState();
-      renderTips();
-      showAlert('คำนวณทิปรวมเรียบร้อยแล้ว', 'success');
+    // บันทึกทิปรายวัน
+    document.getElementById('saveDailyTipBtn').addEventListener('click', () => {
+      const val = Number(document.getElementById('dailyTipInput').value || 0);
+      appData.tipsByDate[getTodayKey()] = val >= 0 ? val : 0;
+      saveData();
+      renderDailyTipTab();
+      showToast('บันทึกยอดทิปวันนี้แล้ว');
     });
 
-    document.getElementById('tipDate').addEventListener('change', renderTips);
-
-    // คัดลอกข้อความ LINE
-    document.getElementById('copyLineBtn').addEventListener('click', async () => {
-      const text = document.getElementById('lineSummaryText').value;
+    // คัดลอกสรุป
+    document.getElementById('copySummaryBtn').addEventListener('click', async () => {
+      const txt = document.getElementById('monthlySummaryText').value;
       try {
-        await navigator.clipboard.writeText(text);
-        showAlert('คัดลอกข้อความสรุปสำหรับ LINE แล้ว', 'success');
-      } catch (err) {
-        document.getElementById('lineSummaryText').select();
+        await navigator.clipboard.writeText(txt);
+      } catch (_) {
+        const area = document.getElementById('monthlySummaryText');
+        area.select();
         document.execCommand('copy');
-        showAlert('คัดลอกข้อความแล้ว', 'success');
+      }
+      showToast('คัดลอกข้อความสรุปแล้ว');
+    });
+
+    // ตั้งค่าเวลาตัดสาย & พนักงาน
+    document.getElementById('cutoffTimeInput').addEventListener('change', (e) => {
+      if (e.target.value) {
+        appData.cutoffTime = e.target.value;
+        saveData();
+        updateClockAndDate();
+        showToast(`อัปเดตเวลาตัดสายเป็น ${appData.cutoffTime} น.`);
       }
     });
 
-    // จัดการรายชื่อพนักงาน & CSV & Google Sheets
-    document.getElementById('addStaffBtn').addEventListener('click', () => {
-      const input = document.getElementById('newStaffNameInput');
+    document.getElementById('addEmployeeBtn').addEventListener('click', () => {
+      const input = document.getElementById('addEmployeeInput');
       const name = input.value.trim();
       if (!name) return;
-      if (!state.staff.includes(name)) {
-        state.staff.push(name);
-        saveState();
-        renderStaffSelect();
-        renderManage();
-        showAlert(`เพิ่ม "${name}" เข้ารายชื่อพนักงานแล้ว`, 'success');
+      if (!appData.employees.includes(name)) {
+        appData.employees.push(name);
+        saveData();
+        renderCheckinBoard();
+        renderManageTab();
+        showToast(`เพิ่ม "${name}" เรียบร้อยแล้ว`);
       }
       input.value = '';
     });
 
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
-      const headers = ['วันที่', 'พนักงาน', 'เวลาเข้างาน', 'สาย(นาที)', 'ค่าปรับ(บาท)', 'หมายเหตุ'];
-      const csvRows = [
-        headers.join(','),
-        ...state.attendance.map((r) => [
-          r.date,
-          `"${String(r.staff).replace(/"/g, '""')}"`,
-          r.time,
-          r.lateMinutes,
-          r.fine,
-          `"${String(r.note || '').replace(/"/g, '""')}"`
-        ].join(','))
+      const key = getTodayKey();
+      const logs = getTodayLogs();
+      const rows = [
+        ['วันที่', 'พนักงาน', 'เวลาเข้างาน', 'สถานะ'].join(','),
+        ...appData.employees.map((name) => {
+          const rec = logs[name];
+          return [
+            key,
+            `"${name.replace(/"/g, '""')}"`,
+            rec ? rec.time : '-',
+            rec ? (rec.isLate ? 'มาสาย' : 'ตรงเวลา') : 'ยังไม่ลงชื่อ'
+          ].join(',');
+        })
       ];
-      const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `ounporn-attendance-${todayISO()}.csv`;
+      a.download = `ounporn-${key}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      showAlert('ดาวน์โหลดไฟล์ CSV เรียบร้อยแล้ว', 'success');
+      showToast('ดาวน์โหลดไฟล์ CSV แล้ว');
     });
 
-    document.getElementById('clearAllDataBtn').addEventListener('click', () => {
-      if (!confirm('ยืนยันล้างข้อมูลการลงเวลาและทิปทั้งหมดในเครื่องนี้หรือไม่?')) return;
-      state.attendance = [];
-      state.tipPools = {};
-      saveState();
-      renderAttendance();
-      renderTips();
-      showAlert('ล้างข้อมูลในเครื่องเรียบร้อยแล้ว', 'info');
+    document.getElementById('resetTodayBtn').addEventListener('click', () => {
+      if (!confirm('ล้างข้อมูลการลงชื่อของวันนี้ทั้งหมดหรือไม่?')) return;
+      appData.logsByDate[getTodayKey()] = {};
+      saveData();
+      renderCheckinBoard();
+      showToast('ล้างข้อมูลลงชื่อของวันนี้แล้ว', 'warn');
     });
 
     document.getElementById('saveSheetUrlBtn').addEventListener('click', () => {
-      state.sheetUrl = document.getElementById('sheetWebAppUrl').value.trim();
-      saveState();
-      showAlert('บันทึก Google Sheets Web App URL แล้ว', 'success');
+      appData.sheetUrl = document.getElementById('googleSheetUrlInput').value.trim();
+      saveData();
+      showToast('บันทึก Google Sheets URL แล้ว');
     });
 
-    document.getElementById('syncNowBtn').addEventListener('click', syncToGoogleSheets);
+    document.getElementById('syncSheetBtn').addEventListener('click', async () => {
+      if (!appData.sheetUrl) {
+        showToast('กรุณากรอก Google Sheets URL ก่อน', 'error');
+        return;
+      }
+      try {
+        await fetch(appData.sheetUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            shop: 'อ้วนผอมเมี่ยงปลาเผา',
+            date: getTodayKey(),
+            logs: getTodayLogs()
+          })
+        });
+        showToast('ส่งข้อมูลไปที่ Google Sheets แล้ว');
+      } catch (_) {
+        showToast('ส่งข้อมูลไม่สำเร็จ', 'error');
+      }
+    });
 
-    // เริ่มต้นค่าเริ่มต้นเมื่อเปิดหน้าเว็บ
-    document.getElementById('attDate').value = todayISO();
-    document.getElementById('tipDate').value = todayISO();
-    document.getElementById('attTime').value = nowTimeHHMM();
-    renderStaffSelect();
-    updateRoleUI();
-    renderAttendance();
+    // เริ่มต้นทำงาน
+    updateClockAndDate();
+    setInterval(updateClockAndDate, 1000);
+    updateRoleHeaderAndLocks();
+    renderCheckinBoard();
   </script>
 </body>
 </html>
